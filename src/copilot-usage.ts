@@ -63,6 +63,7 @@ const snapshotSchema = z
 const copilotUserSchema = z
   .object({
     id: nullable(z.union([z.number(), z.string()])),
+    login: nullable(z.string().min(1)),
     copilot_plan: nullable(z.string().min(1)),
     access_type_sku: nullable(z.string()),
     token_based_billing: nullable(z.boolean()),
@@ -213,7 +214,7 @@ export function parseCopilotUser(payload: unknown, host: string): CopilotUsageRe
     usage: {
       status: 'ok',
       plan: planId === null ? null : { id: planId, multiplier: null },
-      accountEmail: null,
+      accountEmail: user.login === undefined ? null : `GitHub ${user.login}`,
       planLabel: planId === null ? null : (PLAN_LABELS[planId] ?? planId),
       windows,
     },

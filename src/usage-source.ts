@@ -33,6 +33,18 @@ export function registerUsageSource(
     return host ? { id: host.id, name: host.name } : null;
   }
 
+  async function providerEnabled(hostId: string): Promise<boolean> {
+    try {
+      const providers = await bb.sdk.providers.list({ hostId });
+      return providers.some((provider) => provider.id === PROFILE.providerId);
+    } catch {
+      return false;
+    }
+  }
+
+  const cachedAccountLabel = () =>
+    cached?.usage.status === 'ok' ? cached.usage.accountEmail : null;
+
   const resourceId = (hostId: string) => JSON.stringify([hostId, PROFILE.providerId]);
 
   async function load(refresh: boolean): Promise<UsageMeasurement> {
@@ -94,14 +106,14 @@ export function registerUsageSource(
     {
       async [usageListMethod]() {
         const host = await localHost();
-        if (host === null) return { resources: [] };
+        if (host === null || !(await providerEnabled(host.id))) return { resources: [] };
         return {
           resources: [
             {
               id: resourceId(host.id),
               accountKey: cached?.accountKey ?? null,
               providerId: PROFILE.providerId,
-              label: PROFILE.displayName,
+              label: cachedAccountLabel() ?? PROFILE.displayName,
               scope: { kind: 'host' as const, hostId: host.id, hostName: host.name },
             },
           ],
@@ -109,7 +121,11 @@ export function registerUsageSource(
       },
       async [usageFetchMethod]({ resourceId: requested, refresh }) {
         const host = await localHost();
-        if (host === null || requested !== resourceId(host.id)) {
+        if (
+          host === null ||
+          requested !== resourceId(host.id) ||
+          !(await providerEnabled(host.id))
+        ) {
           throw new Error('Usage resource no longer exists.');
         }
         return collect(refresh);

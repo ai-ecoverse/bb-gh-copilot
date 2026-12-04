@@ -10,7 +10,7 @@ const OK = {
   usage: { status: 'ok', plan: null, accountEmail: null, planLabel: 'Business', windows: [] },
 };
 
-function fakeBb(primaryHostId = 'host_local') {
+function fakeBb(primaryHostId = 'host_local', providers = async () => [{ id: 'acp-gh-copilot' }]) {
   let handlers = {};
   let options;
   const bb = {
@@ -22,6 +22,7 @@ function fakeBb(primaryHostId = 'host_local') {
     },
     sdk: {
       system: { config: async () => ({ primaryHostId }) },
+      providers: { list: providers },
       hosts: {
         list: async () => [
           { id: 'host_remote', name: 'Laptop' },
@@ -59,6 +60,32 @@ describe('registerUsageSource', () => {
     const { bb, call } = fakeBb(null);
     registerUsageSource(bb, async () => OK);
     assert.deepEqual(await call(usageListMethod, {}), { resources: [] });
+  });
+
+  it('lists nothing while the provider is disabled', async () => {
+    const { bb, call } = fakeBb('host_local', async () => [{ id: 'claude-code' }]);
+    registerUsageSource(bb, async () => OK);
+    assert.deepEqual(await call(usageListMethod, {}), { resources: [] });
+    await assert.rejects(call(usageFetchMethod, { resourceId: RESOURCE_ID, refresh: false }), {
+      message: 'Usage resource no longer exists.',
+    });
+  });
+
+  it('lists nothing when the provider list cannot be read', async () => {
+    const { bb, call } = fakeBb('host_local', () => Promise.reject(new Error('down')));
+    registerUsageSource(bb, async () => OK);
+    assert.deepEqual(await call(usageListMethod, {}), { resources: [] });
+  });
+
+  it('labels the resource with the signed-in GitHub account once measured', async () => {
+    const { bb, call } = fakeBb();
+    registerUsageSource(bb, async () => ({
+      ...OK,
+      usage: { ...OK.usage, accountEmail: 'GitHub octocat' },
+    }));
+    await call(usageFetchMethod, { resourceId: RESOURCE_ID, refresh: false });
+    const listed = await call(usageListMethod, {});
+    assert.equal(listed.resources[0].label, 'GitHub octocat');
   });
 
   it('caches a successful reading and refreshes on request', async () => {

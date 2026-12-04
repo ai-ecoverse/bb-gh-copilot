@@ -73,7 +73,7 @@ describe('parseCopilotUser', () => {
     assert.deepEqual(reading.usage, {
       status: 'ok',
       plan: { id: 'business', multiplier: null },
-      accountEmail: null,
+      accountEmail: 'GitHub octocat',
       planLabel: 'Business',
       windows: [
         {

@@ -73,7 +73,7 @@
     "monocart-coverage-reports": "3.3.1",
     "semantic-release": "26.0.1",
     "sonner": "2.0.8",
-    "tailwind-merge": "3.7.1",
+    "tailwind-merge": "3.7.2",
     "typescript": "7.0.2",
     "vaul": "1.1.2"
   }

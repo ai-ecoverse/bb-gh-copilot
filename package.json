@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@ai-ecoverse/slicc-shared-web": "3.11.2",
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@get-bb/plugin-sdk": "0.6.216",
     "@pierre/diffs": "1.7.2",
     "@radix-ui/react-alert-dialog": "1.2.1",

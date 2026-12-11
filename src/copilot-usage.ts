@@ -265,7 +265,7 @@ export type CredentialSources = {
   injectedGithubTokens?: () => readonly string[];
   readConfig: () => string | null;
   readSecret: (service: string, account: string) => Promise<string | null>;
-  readGhToken?: (hostname: string) => Promise<string | null>;
+  readGhToken?: (hostname: string, user?: string) => Promise<string | null>;
 };
 
 const loggedInUserSchema = z.object({ host: z.string().min(1), login: z.string().min(1) });
@@ -358,8 +358,14 @@ export async function resolveCopilotCredential(
   if (stored) return stored;
   if (injected) return injected;
 
-  const ghToken = (await sources.readGhToken?.(new URL(host).host))?.trim();
-  return ghToken && isSupportedToken(ghToken) ? { token: ghToken, host, source: 'gh' } : null;
+  const ghToken = (await sources.readGhToken?.(new URL(host).host, lastUser?.login))?.trim();
+  if (ghToken && isSupportedToken(ghToken)) return { token: ghToken, host, source: 'gh' };
+  if (lastUser) {
+    throw new Error(
+      `${lastUser.login} is signed in to the Copilot CLI, but its token could not be read from the keychain or gh.`
+    );
+  }
+  return null;
 }
 
 export async function readCopilotUsage(args: {

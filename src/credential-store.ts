@@ -117,8 +117,11 @@ export function createGhTokenReader(run: CommandRunner, env: Record<string, stri
     GITHUB_ENTERPRISE_TOKEN: _githubEnterpriseToken,
     ...ghEnv
   } = env;
-  return (hostname: string): Promise<string | null> =>
-    run('gh', ['auth', 'token', '--hostname', hostname], { timeoutMs: GH_TIMEOUT_MS, env: ghEnv });
+  return (hostname: string, user?: string): Promise<string | null> =>
+    run('gh', ['auth', 'token', '--hostname', hostname, ...(user ? ['--user', user] : [])], {
+      timeoutMs: GH_TIMEOUT_MS,
+      env: ghEnv,
+    });
 }
 
 export const CODESPACES_ENV_FILES = [

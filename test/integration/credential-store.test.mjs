@@ -101,6 +101,16 @@ describe('createGhTokenReader', () => {
     assert.equal(file, 'gh');
     assert.deepEqual(args, ['auth', 'token', '--hostname', 'acme.ghe.com']);
     assert.deepEqual(options.env, { GH_CONFIG_DIR: '/tmp/gh' });
+
+    await createGhTokenReader(run, env)('github.com', 'octocat');
+    assert.deepEqual(calls(run)[1][1], [
+      'auth',
+      'token',
+      '--hostname',
+      'github.com',
+      '--user',
+      'octocat',
+    ]);
   });
 });
 

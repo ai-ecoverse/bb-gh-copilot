@@ -526,14 +526,45 @@ describe('resolveCopilotCredential', () => {
       await resolveCopilotCredential(sources({ readConfig: () => null, readGhToken })),
       { token: 'gho_gh', host: HOST, source: 'gh' }
     );
-    assert.deepEqual(lastArgs(readGhToken), ['github.com']);
+    assert.deepEqual(lastArgs(readGhToken), ['github.com', undefined]);
 
     await resolveCopilotCredential(sources({ env: { GH_HOST: 'acme.ghe.com' }, readGhToken }));
-    assert.deepEqual(lastArgs(readGhToken), ['acme.ghe.com']);
+    assert.deepEqual(lastArgs(readGhToken), ['acme.ghe.com', undefined]);
 
     readGhToken.mock.resetCalls();
     await resolveCopilotCredential(sources({ readSecret: async () => 'gho_stored', readGhToken }));
     assert.equal(readGhToken.mock.callCount(), 0);
+  });
+
+  it("asks gh only for the Copilot CLI's login, never gh's active account", async () => {
+    const readGhToken = mock.fn(async (_host, user) => (user ? `gho_${user}` : 'gho_active'));
+    assert.deepEqual(await resolveCopilotCredential(sources({ readGhToken })), {
+      token: 'gho_octocat',
+      host: HOST,
+      source: 'gh',
+    });
+    assert.deepEqual(lastArgs(readGhToken), ['github.com', 'octocat']);
+
+    const onlyActive = mock.fn(async (_host, user) => (user ? null : 'gho_active'));
+    await assert.rejects(resolveCopilotCredential(sources({ readGhToken: onlyActive })), {
+      message:
+        'octocat is signed in to the Copilot CLI, but its token could not be read from the keychain or gh.',
+    });
+    assert.deepEqual(
+      onlyActive.mock.calls.map((call) => call.arguments),
+      [['github.com', 'octocat']]
+    );
+  });
+
+  it('reports an unreadable login as an error without an account', async () => {
+    const reading = await readCopilotUsage({
+      binary: '/bin/copilot',
+      credential: () => resolveCopilotCredential(sources()),
+      fetch: respond(200, BUSINESS_USER),
+    });
+    assert.equal(reading.usage.status, 'error');
+    assert.equal(reading.usage.accountEmail ?? null, null);
+    assert.match(reading.usage.message, /octocat is signed in to the Copilot CLI/);
   });
 
   it('only uses a stored login for the overriding host', async () => {
@@ -572,7 +603,7 @@ describe('resolveCopilotCredential', () => {
       ),
       { token: 'gho_gh', host: 'https://acme.ghe.com', source: 'gh' }
     );
-    calledWith(readGhToken, 'acme.ghe.com');
+    calledWith(readGhToken, 'acme.ghe.com', undefined);
   });
 
   it('skips classic PATs the way an interactive CLI does', async () => {
@@ -590,7 +621,11 @@ describe('resolveCopilotCredential', () => {
     );
     assert.equal(
       await resolveCopilotCredential(
-        sources({ env: { GH_TOKEN: 'ghp_classic' }, readGhToken: async () => 'ghp_also_classic' })
+        sources({
+          env: { GH_TOKEN: 'ghp_classic' },
+          readConfig: () => null,
+          readGhToken: async () => 'ghp_also_classic',
+        })
       ),
       null
     );
@@ -598,8 +633,12 @@ describe('resolveCopilotCredential', () => {
 
   it('returns null when nobody is signed in', async () => {
     assert.equal(await resolveCopilotCredential(sources({ readConfig: () => null })), null);
-    assert.equal(await resolveCopilotCredential(sources()), null);
-    assert.equal(await resolveCopilotCredential(sources({ readGhToken: async () => null })), null);
+    assert.equal(
+      await resolveCopilotCredential(
+        sources({ readConfig: () => null, readGhToken: async () => null })
+      ),
+      null
+    );
   });
 });
 

@@ -64,7 +64,7 @@
     "@semantic-release/git": "11.0.1",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "26.6.12",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "better-sqlite3": "13.2.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

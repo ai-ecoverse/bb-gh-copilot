@@ -1,5 +1,7 @@
 # bb-gh-copilot
 
+![A two-seater paper plane with flying goggles on the free second seat](https://raw.githubusercontent.com/ai-ecoverse/bb-gh-copilot/main/docs/hero.webp)
+
 Adds GitHub Copilot CLI to [bb](https://getbb.app) as an ACP coding-agent provider.
 
 After installation, **GitHub Copilot** appears in bb as provider **`acp-gh-copilot`**.
